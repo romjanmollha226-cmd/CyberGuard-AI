@@ -1,1 +1,1 @@
-# CyberGuard-AI
+# CyberGuard AI
