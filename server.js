@@ -1,3 +1,4 @@
+
 const express = require("express");
 const cors = require("cors");
 
@@ -23,7 +24,9 @@ app.post("/chat", async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      throw new Error("GEMINI_API_KEY is missing");
+      return res.status(500).json({
+        error: "Gemini API Key missing"
+      });
     }
 
     const response = await fetch(
@@ -45,9 +48,9 @@ app.post("/chat", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Gemini error:", data);
+      console.error("Gemini API Error:", data);
       return res.status(500).json({
-        error: "Gemini service error"
+        error: "Gemini API request failed"
       });
     }
 
@@ -59,11 +62,14 @@ app.post("/chat", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("AI error:", error.message);
+    console.error(error);
+
     res.status(500).json({
-      error: "AI service is temporarily unavailable"
+      error: "AI service unavailable"
     });
   }
 });
 
-app.listen(process.env.PORT || 3000);
+app.listen(process.env.PORT || 3000, () => {
+  console.log("CyberGuard AI server started");
+});
