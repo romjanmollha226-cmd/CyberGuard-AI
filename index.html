@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -7,35 +8,35 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#0b1220;color:white;
- font-family:Arial,sans-serif;padding:15px
+ margin:0;padding:15px;background:#0b1220;
+ color:white;font-family:Arial,sans-serif
 }
 .app{
  max-width:500px;margin:20px auto;
- background:#172438;border:1px solid #29415e;
- border-radius:18px;padding:20px
+ padding:20px;background:#172438;
+ border:1px solid #29415e;border-radius:18px
 }
-h1{color:#38bdf8;text-align:center}
+h1{text-align:center;color:#38bdf8}
 .sub{text-align:center;color:#a9bdd4}
 .chat{
- height:300px;overflow-y:auto;
+ height:350px;overflow-y:auto;
  background:#0b1728;border-radius:12px;
  padding:12px;margin:18px 0
 }
-.msg{padding:10px;margin:8px 0;border-radius:10px}
+.msg{padding:11px;margin:8px 0;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
 .bot{background:#203b57}
 .user{background:#075985;text-align:right}
 .controls{display:flex;gap:8px}
 input{
  flex:1;min-width:0;padding:13px;
- border-radius:9px;border:0
+ border:0;border-radius:9px;font-size:15px
 }
 button{
  padding:12px;border:0;border-radius:9px;
  background:#0284c7;color:white;font-size:15px
 }
 button:disabled{opacity:.5}
-.small{font-size:12px;color:#9fb3c8;text-align:center}
+.small{text-align:center;color:#9fb3c8;font-size:12px}
 </style>
 </head>
 <body>
@@ -46,7 +47,7 @@ button:disabled{opacity:.5}
 <div class="chat" id="chat">
  <div class="msg bot">
  আসসালামু আলাইকুম! CyberGuard AI-তে স্বাগতম।
- কীভাবে সাহায্য করতে পারি?
+ আমি এখন Live AI সংযোগের জন্য প্রস্তুত।
  </div>
 </div>
 
@@ -60,10 +61,13 @@ button:disabled{opacity:.5}
  <button onclick="speakLast()">🔊 উত্তর শুনুন</button>
 </div>
 
-<p class="small" id="status">CyberGuard AI — Live AI সংযোগ</p>
+<p class="small" id="status">Live AI — সংযোগের অপেক্ষায়</p>
 </div>
 
 <script>
+const API_URL =
+ "https://cyberguard-ai-3bjc.onrender.com/chat";
+
 let lastAnswer = "";
 
 function addMessage(text,type){
@@ -81,7 +85,7 @@ async function sendMessage(){
  const status = document.getElementById("status");
 
  const message = input.value.trim();
- if(!message) return;
+ if(!message || button.disabled) return;
 
  addMessage(message,"user");
  input.value = "";
@@ -90,33 +94,34 @@ async function sendMessage(){
 
  const loading = document.createElement("div");
  loading.className = "msg bot";
- loading.textContent = "অপেক্ষা করুন...";
+ loading.textContent = "অনুগ্রহ করে অপেক্ষা করুন...";
  document.getElementById("chat").appendChild(loading);
 
  try{
-  const response = await fetch(
-   "https://cyberguard-ai-3bjc.onrender.com/chat",
-   {
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({message})
-   }
-  );
+  const response = await fetch(API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:message})
+  });
 
   const data = await response.json();
 
   if(!response.ok){
-   throw new Error(data.error || "সার্ভারে সমস্যা হয়েছে");
+   throw new Error(data.error || "Server error");
   }
 
-  lastAnswer = data.reply || "উত্তর পাওয়া যায়নি";
-  loading.textContent = lastAnswer;
+  if(!data.reply){
+   throw new Error("AI থেকে উত্তর পাওয়া যায়নি");
+  }
+
+  lastAnswer = data.reply;
+  loading.textContent = data.reply;
   status.textContent = "Live AI Connected";
 
  }catch(error){
   loading.textContent =
-   "সংযোগে সমস্যা: " + error.message;
-  status.textContent = "AI সংযোগ পরীক্ষা করুন";
+   "AI সংযোগে সমস্যা হয়েছে: " + error.message;
+  status.textContent = "Connection Error";
  }finally{
   button.disabled = false;
  }
@@ -127,7 +132,7 @@ function voiceInput(){
                 window.webkitSpeechRecognition;
 
  if(!Speech){
-  alert("এই ব্রাউজারে Voice Recognition সমর্থিত নয়।");
+  alert("আপনার ব্রাউজারে Voice Recognition সমর্থিত নয়।");
   return;
  }
 
