@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -5,41 +6,125 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CyberGuard AI</title>
 <style>
-body {
-  background: #101827;
-  color: white;
-  font-family: Arial;
-  text-align: center;
-  padding: 40px 15px;
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1220;color:white;
+ font-family:Arial,sans-serif;padding:15px
 }
-.app {
-  background: #1e293b;
-  padding: 30px;
-  border-radius: 18px;
-  max-width: 400px;
-  margin: auto;
+.app{
+ max-width:500px;margin:20px auto;
+ background:#172438;border:1px solid #29415e;
+ border-radius:18px;padding:20px
 }
-h1 { color: #38bdf8; }
-button {
-  background: #0284c7;
-  color: white;
-  padding: 14px 25px;
-  border: 0;
-  border-radius: 10px;
+h1{color:#38bdf8;text-align:center}
+.sub{text-align:center;color:#a9bdd4}
+.chat{
+ height:300px;overflow-y:auto;
+ background:#0b1728;border-radius:12px;
+ padding:12px;margin:18px 0
 }
+.msg{padding:10px;margin:8px 0;border-radius:10px}
+.bot{background:#203b57}
+.user{background:#075985;text-align:right}
+.controls{display:flex;gap:8px}
+input{
+ flex:1;min-width:0;padding:13px;
+ border-radius:9px;border:0
+}
+button{
+ padding:12px;border:0;border-radius:9px;
+ background:#0284c7;color:white;font-size:15px
+}
+.small{font-size:12px;color:#9fb3c8;text-align:center}
 </style>
 </head>
 <body>
 <div class="app">
 <h1>🛡️ CyberGuard AI</h1>
-<p>আপনার ব্যক্তিগত AI সহকারী</p>
-<p id="status">System Ready</p>
-<button onclick="startAI()">Start AI</button>
+<p class="sub">আপনার ব্যক্তিগত AI সহকারী</p>
+
+<div class="chat" id="chat">
+ <div class="msg bot">
+  আসসালামু আলাইকুম! CyberGuard AI-তে স্বাগতম।
+  কীভাবে সাহায্য করতে পারি?
+ </div>
 </div>
+
+<div class="controls">
+ <input id="message" placeholder="আপনার প্রশ্ন লিখুন...">
+ <button onclick="sendMessage()">Send</button>
+</div>
+
+<div class="controls" style="margin-top:10px">
+ <button onclick="voiceInput()">🎤 কথা বলুন</button>
+ <button onclick="speakLast()">🔊 উত্তর শুনুন</button>
+</div>
+
+<p class="small" id="status">CyberGuard AI — Demo Mode</p>
+</div>
+
 <script>
-function startAI() {
- document.getElementById("status").innerText =
- "CyberGuard AI প্রস্তুত!";
+let lastAnswer="";
+
+function addMessage(text,type){
+ const chat=document.getElementById("chat");
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function sendMessage(){
+ const input=document.getElementById("message");
+ const text=input.value.trim();
+ if(!text)return;
+
+ addMessage(text,"user");
+ input.value="";
+
+ let answer="আমি এখন Demo Mode-এ আছি। আসল AI উত্তর পেতে নিরাপদ OpenAI API সংযোগ প্রয়োজন।";
+
+ if(text.toLowerCase().includes("hello") ||
+    text.includes("হ্যালো")){
+   answer="Hello! আমি CyberGuard AI। কীভাবে সাহায্য করতে পারি?";
+ }
+
+ if(text.includes("সাইবার") ||
+    text.toLowerCase().includes("cyber")){
+   answer="সাইবার নিরাপত্তায় শক্তিশালী পাসওয়ার্ড ব্যবহার করুন, OTP কাউকে দেবেন না এবং সন্দেহজনক লিংকে চাপ দেবেন না।";
+ }
+
+ lastAnswer=answer;
+ addMessage(answer,"bot");
+ document.getElementById("status").textContent="Demo response ready";
+}
+
+function voiceInput(){
+ if(!('webkitSpeechRecognition' in window ||
+      'SpeechRecognition' in window)){
+  alert("এই ব্রাউজারে Voice Recognition সমর্থিত নয়।");
+  return;
+ }
+ const Speech=window.SpeechRecognition ||
+              window.webkitSpeechRecognition;
+ const recognition=new Speech();
+ recognition.lang="bn-BD";
+ recognition.onresult=function(event){
+  document.getElementById("message").value=
+   event.results[0][0].transcript;
+ };
+ recognition.start();
+}
+
+function speakLast(){
+ if(!lastAnswer){
+  alert("আগে একটি প্রশ্ন করুন।");
+  return;
+ }
+ const speech=new SpeechSynthesisUtterance(lastAnswer);
+ speech.lang="bn-BD";
+ speechSynthesis.speak(speech);
 }
 </script>
 </body>
