@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -35,6 +34,7 @@ button{
  padding:12px;border:0;border-radius:9px;
  background:#0284c7;color:white;font-size:15px
 }
+button:disabled{opacity:.5}
 .small{font-size:12px;color:#9fb3c8;text-align:center}
 </style>
 </head>
@@ -45,14 +45,14 @@ button{
 
 <div class="chat" id="chat">
  <div class="msg bot">
-  আসসালামু আলাইকুম! CyberGuard AI-তে স্বাগতম।
-  কীভাবে সাহায্য করতে পারি?
+ আসসালামু আলাইকুম! CyberGuard AI-তে স্বাগতম।
+ কীভাবে সাহায্য করতে পারি?
  </div>
 </div>
 
 <div class="controls">
  <input id="message" placeholder="আপনার প্রশ্ন লিখুন...">
- <button onclick="sendMessage()">Send</button>
+ <button id="sendBtn" onclick="sendMessage()">Send</button>
 </div>
 
 <div class="controls" style="margin-top:10px">
@@ -60,60 +60,85 @@ button{
  <button onclick="speakLast()">🔊 উত্তর শুনুন</button>
 </div>
 
-<p class="small" id="status">CyberGuard AI — Demo Mode</p>
+<p class="small" id="status">CyberGuard AI — Live AI সংযোগ</p>
 </div>
 
 <script>
-let lastAnswer="";
+let lastAnswer = "";
 
 function addMessage(text,type){
- const chat=document.getElementById("chat");
- const div=document.createElement("div");
- div.className="msg "+type;
- div.textContent=text;
+ const chat = document.getElementById("chat");
+ const div = document.createElement("div");
+ div.className = "msg " + type;
+ div.textContent = text;
  chat.appendChild(div);
- chat.scrollTop=chat.scrollHeight;
+ chat.scrollTop = chat.scrollHeight;
 }
 
-function sendMessage(){
- const input=document.getElementById("message");
- const text=input.value.trim();
- if(!text)return;
+async function sendMessage(){
+ const input = document.getElementById("message");
+ const button = document.getElementById("sendBtn");
+ const status = document.getElementById("status");
 
- addMessage(text,"user");
- input.value="";
+ const message = input.value.trim();
+ if(!message) return;
 
- let answer="আমি এখন Demo Mode-এ আছি। আসল AI উত্তর পেতে নিরাপদ OpenAI API সংযোগ প্রয়োজন।";
+ addMessage(message,"user");
+ input.value = "";
+ button.disabled = true;
+ status.textContent = "AI উত্তর তৈরি করছে...";
 
- if(text.toLowerCase().includes("hello") ||
-    text.includes("হ্যালো")){
-   answer="Hello! আমি CyberGuard AI। কীভাবে সাহায্য করতে পারি?";
+ const loading = document.createElement("div");
+ loading.className = "msg bot";
+ loading.textContent = "অপেক্ষা করুন...";
+ document.getElementById("chat").appendChild(loading);
+
+ try{
+  const response = await fetch(
+   "https://cyberguard-ai-3bjc.onrender.com/chat",
+   {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({message})
+   }
+  );
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "সার্ভারে সমস্যা হয়েছে");
+  }
+
+  lastAnswer = data.reply || "উত্তর পাওয়া যায়নি";
+  loading.textContent = lastAnswer;
+  status.textContent = "Live AI Connected";
+
+ }catch(error){
+  loading.textContent =
+   "সংযোগে সমস্যা: " + error.message;
+  status.textContent = "AI সংযোগ পরীক্ষা করুন";
+ }finally{
+  button.disabled = false;
  }
-
- if(text.includes("সাইবার") ||
-    text.toLowerCase().includes("cyber")){
-   answer="সাইবার নিরাপত্তায় শক্তিশালী পাসওয়ার্ড ব্যবহার করুন, OTP কাউকে দেবেন না এবং সন্দেহজনক লিংকে চাপ দেবেন না।";
- }
-
- lastAnswer=answer;
- addMessage(answer,"bot");
- document.getElementById("status").textContent="Demo response ready";
 }
 
 function voiceInput(){
- if(!('webkitSpeechRecognition' in window ||
-      'SpeechRecognition' in window)){
+ const Speech = window.SpeechRecognition ||
+                window.webkitSpeechRecognition;
+
+ if(!Speech){
   alert("এই ব্রাউজারে Voice Recognition সমর্থিত নয়।");
   return;
  }
- const Speech=window.SpeechRecognition ||
-              window.webkitSpeechRecognition;
- const recognition=new Speech();
- recognition.lang="bn-BD";
- recognition.onresult=function(event){
-  document.getElementById("message").value=
+
+ const recognition = new Speech();
+ recognition.lang = "bn-BD";
+
+ recognition.onresult = function(event){
+  document.getElementById("message").value =
    event.results[0][0].transcript;
  };
+
  recognition.start();
 }
 
@@ -122,45 +147,17 @@ function speakLast(){
   alert("আগে একটি প্রশ্ন করুন।");
   return;
  }
- const speech=new SpeechSynthesisUtterance(lastAnswer);
- speech.lang="bn-BD";
+
+ const speech = new SpeechSynthesisUtterance(lastAnswer);
+ speech.lang = "bn-BD";
  speechSynthesis.speak(speech);
 }
+
+document.getElementById("message").addEventListener(
+ "keydown",function(event){
+  if(event.key === "Enter") sendMessage();
+ }
+);
 </script>
 </body>
- <script>
-async function sendToAI() {
-  const input = document.getElementById("userInput");
-  const chat = document.getElementById("chatBox");
-
-  const message = input.value.trim();
-  if (!message) return;
-
-  chat.innerHTML += `<p><b>আপনি:</b> ${message}</p>`;
-  input.value = "";
-
-  const loading = document.createElement("p");
-  loading.textContent = "CyberGuard AI উত্তর তৈরি করছে...";
-  chat.appendChild(loading);
-
-  try {
-    const response = await fetch(
-      "https://cyberguard-ai-3bjc.onrender.com/chat",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ message })
-      }
-    );
-
-    const data = await response.json();
-    loading.textContent = "CyberGuard AI: " +
-      (data.reply || data.error || "উত্তর পাওয়া যায়নি");
-  } catch (error) {
-    loading.textContent = "সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।";
-  }
-}
- </script>
 </html>
